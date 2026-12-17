@@ -111,7 +111,62 @@
   }
   #hint { position: fixed; bottom: 30px; right: 28px; font-size: 13px; color: var(--soft); }
 
-  @media (max-width: 900px) { #hint { display: none; } }
+  @media (max-width: 900px) { #hint { display: none; } #brand { display: none; } #top { justify-content: flex-end; } }
+  button { white-space: nowrap; }
+  body.ipad #midiBtn .dot { display: none; }
+  /* Titel zum Antippen */
+  #title { display: flex; justify-content: center; align-items: center; gap: 4px; height: auto; }
+  #title .tp {
+    font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--soft);
+    border: 1px solid transparent; border-radius: 999px; padding: 6px 12px; background: transparent;
+  }
+  #title .tp b { color: var(--ink); font-weight: 600; }
+  #title .tp:hover, #title .tp.open { border-color: var(--faint); background: var(--panel); }
+  #title .tp::after { content: " ▾"; font-size: 10px; opacity: .45; }
+  #title .sep { color: var(--soft); opacity: .6; }
+  #menu {
+    position: fixed; z-index: 30; background: var(--panel); border-radius: 14px; box-shadow: var(--shadow);
+    padding: 8px; max-height: 70vh; overflow: auto; display: none; font-size: 14px; min-width: 220px;
+  }
+  #menu.open { display: block; }
+  #menu .mh { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--soft); padding: 8px 10px 4px; }
+  #menu .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+  #menu button {
+    display: block; width: 100%; text-align: left; border: 0; border-radius: 9px; padding: 9px 10px; font-size: 14px;
+  }
+  #menu button:hover { background: var(--band); }
+  #menu button.active { background: var(--ink); color: var(--paper); }
+  #menu button:disabled { opacity: .3; cursor: default; background: transparent; }
+  #menu button small { color: var(--soft); margin-left: 6px; }
+  #menu button.active small { color: inherit; opacity: .7; }
+  .mode { display: flex; border: 1px solid var(--faint); border-radius: 999px; padding: 2px; }
+  .mode button { border: 0; padding: 5px 13px; }
+  .mode button.active { background: var(--ink); color: var(--paper); }
+  body.ipad .midi-only { display: none !important; }
+  /* Erklärung */
+  #theory {
+    position: fixed; inset: 0; z-index: 40; background: var(--paper); overflow: auto;
+    opacity: 0; pointer-events: none; transition: opacity .25s; -webkit-overflow-scrolling: touch;
+  }
+  #theory.open { opacity: 1; pointer-events: auto; }
+  .th-inner { max-width: 760px; margin: 0 auto; padding: 56px 28px 90px; font-size: 17px; line-height: 1.6; user-select: text; }
+  .th-inner h1 { font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 40px; line-height: 1.1; margin: 0 0 14px; font-weight: 600; }
+  .th-inner h2 { font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 25px; margin: 42px 0 10px; font-weight: 600; scroll-margin-top: 20px; }
+  .th-inner .lead { font-size: 19px; color: var(--ink); }
+  .th-inner .small { font-size: 14.5px; color: var(--soft); }
+  .th-inner .jazz { border-left: 3px solid var(--done); padding: 4px 0 4px 14px; }
+  .th-inner li { margin: 6px 0; }
+  .th-inner table { width: 100%; border-collapse: collapse; font-size: 14.5px; margin: 8px 0; display: block; overflow-x: auto; }
+  .th-inner th, .th-inner td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--faint); vertical-align: top; white-space: nowrap; }
+  .th-inner th { color: var(--soft); font-weight: 600; }
+  .th-nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0 6px; }
+  .th-nav a { color: var(--ink); text-decoration: none; border: 1px solid var(--faint); border-radius: 999px; padding: 5px 12px; font-size: 14px; }
+  .levels p { margin: 10px 0; padding: 8px 12px; border-radius: 10px; }
+  .levels p.here { background: var(--band); }
+  .th-close {
+    position: fixed; top: 18px; right: 22px; width: 44px; height: 44px; padding: 0; font-size: 24px; line-height: 1;
+    background: var(--paper);
+  }
   /* Einstellungen */
   #panel {
     position: fixed; top: 70px; right: 28px; width: 320px; max-height: calc(100vh - 100px); overflow: auto;
@@ -180,11 +235,126 @@
   </div>
 </div>
 <div id="praise">schön</div>
+<div id="menu"></div>
+<div id="theory" aria-hidden="true">
+ <div class="th-inner">
+  <button class="th-close" id="thClose" title="Schliessen (Esc)">×</button>
+  <h1>Generalbass verstehen</h1>
+  <p class="lead">Generalbass heisst: Du bekommst nur die Basslinie und ein paar Ziffern. Den Rest, also die Akkorde in der rechten Hand, erfindest du selbst. Das ist das Barock-Gegenstück zum Leadsheet im Pop und Jazz.</p>
+  <nav class="th-nav">
+   <a href="#th-was">Was ist das?</a><a href="#th-lesen">Ziffern lesen</a><a href="#th-tabelle">Alle Ziffern</a><a href="#th-denken">Schnell denken</a><a href="#th-aussetzen">Am Klavier</a><a href="#th-ebenen">Die Ebenen</a><a href="#th-oktav">Oktavregel</a><a href="#th-modelle">Satzmodelle</a><a href="#th-ueben">Üben</a>
+  </nav>
+
+  <h2 id="th-was">Was ist Generalbass?</h2>
+  <p>Zwischen etwa 1600 und 1750 schrieb man für Cembalo, Orgel oder Laute oft nur den Bass auf (basso continuo). Unter oder über die Bassnoten kamen Ziffern. Sie sagen, welche Töne über dem Bass klingen sollen. Wie genau du sie spielst, in welcher Lage, mit welchem Rhythmus, ist deine Sache. Bach, Händel, Corelli und Vivaldi haben ihre Begleiter so arbeiten lassen. Später, bei Haydn und Mozart, war Generalbass die Grundausbildung jedes Musikers. Man lernte damit Harmonik «in den Fingern».</p>
+  <p class="jazz"><b>Pop/Jazz-Brücke:</b> Du denkst schon so, nur mit anderer Schrift. Ein Leadsheet sagt «C/E», der Generalbass sagt «E mit 6». Beides heisst: E im Bass, darüber ein C-Dur-Akkord.</p>
+
+  <h2 id="th-lesen">So liest du eine Ziffer</h2>
+  <ol>
+   <li><b>Der Basston ist immer der tiefste Ton.</b> Du spielst ihn mit der linken Hand.</li>
+   <li><b>Die Ziffern sind Intervalle über dem Bass.</b> Du zählst die Tonleiterstufen ab dem Bass nach oben: 3 = Terz, 5 = Quinte, 6 = Sexte usw. Die Oktave spielt keine Rolle, eine 3 darf also auch eine Dezime sein.</li>
+   <li><b>Die Vorzeichen der Tonart gelten.</b> In G-Dur ist die Terz über D automatisch Fis.</li>
+   <li><b>Was nicht dasteht, ist mitgemeint.</b> Keine Ziffer heisst 5 und 3. Eine 6 allein heisst 6 und 3. Deshalb sind die Ziffern so kurz.</li>
+   <li><b>Ein Vorzeichen allein meint die Terz.</b> ♯ unter E in a-Moll heisst: Terz erhöht, also Gis. So entsteht der Leitton.</li>
+  </ol>
+
+  <h2 id="th-tabelle">Alle Ziffern auf einen Blick</h2>
+  <p class="small">Beispiele in C-Dur. Die rechte Spalte zeigt dieselbe Sache als Pop/Jazz-Akkordsymbol.</p>
+  <table>
+   <tr><th>Ziffer</th><th>Bedeutet</th><th>Akkord</th><th>Beispiel</th><th>Pop/Jazz</th></tr>
+   <tr><td>(keine)</td><td>5/3</td><td>Grundstellung</td><td>C → C E G</td><td>C</td></tr>
+   <tr><td>6</td><td>6/3</td><td>Sextakkord, 1. Umkehrung</td><td>E → E G C</td><td>C/E</td></tr>
+   <tr><td>6/4</td><td>6/4</td><td>Quartsextakkord, 2. Umkehrung</td><td>G → G C E</td><td>C/G</td></tr>
+   <tr><td>7</td><td>7/5/3</td><td>Septakkord, Grundstellung</td><td>G → G H D F</td><td>G7</td></tr>
+   <tr><td>6/5</td><td>6/5/3</td><td>Septakkord, 1. Umkehrung</td><td>H → H D F G</td><td>G7/H</td></tr>
+   <tr><td>4/3</td><td>6/4/3</td><td>Septakkord, 2. Umkehrung</td><td>D → D F G H</td><td>G7/D</td></tr>
+   <tr><td>4/2 oder 2</td><td>6/4/2</td><td>Septakkord, 3. Umkehrung</td><td>F → F G H D</td><td>G7/F</td></tr>
+   <tr><td>4 (dann 3)</td><td>5/4 → 5/3</td><td>Quartvorhalt</td><td>G → G C D, dann G H D</td><td>Gsus4 → G</td></tr>
+   <tr><td>7 (dann 6)</td><td>7 → 6</td><td>Septvorhalt</td><td>E → E G H D, dann E G C</td><td>Em7 → C/E</td></tr>
+   <tr><td>♯ allein</td><td>♯3</td><td>Terz erhöht</td><td>E in a-Moll → E Gis H</td><td>E (statt Em)</td></tr>
+   <tr><td>♭ oder ♮ allein</td><td>♭3 / ♮3</td><td>Terz erniedrigt oder aufgelöst</td><td>G in c-Moll mit ♮ → G H D</td><td>G</td></tr>
+   <tr><td>♯6, ♭5, ♯4 …</td><td></td><td>Nur diese Zahl verändert</td><td>E mit 6/♭5 → E G B C</td><td>C7/E</td></tr>
+   <tr><td>♭6 über der 4. Stufe</td><td>♭6/3</td><td>Neapolitaner</td><td>D in a-Moll → D F B</td><td>B♭/D</td></tr>
+  </table>
+  <p class="small">In alten Drucken ist eine erhöhte Ziffer oft durchgestrichen (6 mit Schrägstrich = ♯6). Die App schreibt immer das Kreuz.</p>
+
+  <h2 id="th-denken">So denkst du schnell</h2>
+  <p>Profis rechnen nicht jedes Intervall aus. Sie fragen: <b>Wo ist der Grundton, und welcher Akkord ist das?</b> Dann greifen sie den Akkord mit dem richtigen Ton unten.</p>
+  <ul>
+   <li><b>Keine Ziffer:</b> Der Bass ist der Grundton.</li>
+   <li><b>6:</b> Der Grundton liegt eine Terz unter dem Bass (oder eine Sexte darüber). E mit 6 → C-Dur.</li>
+   <li><b>6/4:</b> Der Grundton liegt eine Quarte über dem Bass. G mit 6/4 → C-Dur.</li>
+   <li><b>Septakkorde (6/5, 4/3, 4/2):</b> Suche die zwei Ziffern, die nebeneinander liegen (6 und 5, 4 und 3, 2 und Bass). <b>Der obere Ton dieser Sekunde ist der Grundton.</b> H mit 6/5 → 6 = G → G7. D mit 4/3 → 4 = G → G7. F mit 4/2 → 2 = G → G7.</li>
+   <li><b>Merksatz für die Bassstimme:</b> Bei 6/5 ist der Bass die Terz und meist der Leitton, er steigt. Bei 4/2 ist der Bass die Septime, er fällt. Bei 4/3 ist der Bass die Quinte, er geht meistens stufenweise.</li>
+  </ul>
+  <p class="jazz"><b>Pop/Jazz-Brücke:</b> Denk in Slash-Akkorden. 6 = Akkord/Terz, 6/4 = Akkord/Quinte, 6/5 = Septakkord/Terz, 4/3 = Septakkord/Quinte, 4/2 = Septakkord/Septime. Du denkst ohnehin von Bass und Topnote aus, und genau das ist Generalbass.</p>
+
+  <h2 id="th-aussetzen">Am Klavier aussetzen</h2>
+  <ul>
+   <li><b>Linke Hand:</b> nur der Bass, eventuell in Oktaven. <b>Rechte Hand:</b> drei Töne in enger Lage, nicht zu tief (ungefähr zwischen c' und g'').</li>
+   <li><b>Liegende Töne bleiben liegen.</b> Hat der nächste Akkord einen gemeinsamen Ton, halte ihn einfach.</li>
+   <li><b>Kürzeste Wege.</b> Die anderen Stimmen gehen zum nächstgelegenen Akkordton, am liebsten um eine Sekunde.</li>
+   <li><b>Leitton steigt, Septime fällt.</b> H geht nach C, F im G7 geht nach E.</li>
+   <li><b>Keine parallelen Quinten und Oktaven</b> zwischen Bass und Oberstimme. Wenn der Bass steigt, lass die rechte Hand oft fallen (Gegenbewegung).</li>
+   <li><b>Sextakkord:</b> Verdopple nicht den Bass, wenn er die Terz oder der Leitton ist. <b>Quartsextakkord:</b> Verdopple den Bass.</li>
+   <li><b>Lage wählen:</b> Der höchste Ton ist deine «Topnote». Probiere die gleiche Folge in drei Lagen: Grundton oben (Oktavlage), Terz oben (Terzlage), Quinte oben (Quintlage).</li>
+  </ul>
+
+  <h2 id="th-ebenen">Die Ebenen in der App</h2>
+  <div class="levels">
+   <p data-level="1"><b>1 Grundstellung.</b> Nur Dreiklänge mit dem Grundton im Bass. Übe die Stimmführung: gemeinsame Töne liegen lassen. Pachelbels Kanon ist genau so gebaut.</p>
+   <p data-level="2"><b>2 Sextakkorde.</b> Neu ist die 6. Der Bass bewegt sich jetzt stufenweise, die Musik wird melodischer. Grundton = Terz unter dem Bass.</p>
+   <p data-level="3"><b>3 Moll und Leitton.</b> In Moll steht über der 5. Stufe ein ♯ (oder ♮). Das macht die Dominante zum Dur-Akkord mit Leitton. Die Folia und der Passamezzo antico sind die berühmtesten Moll-Modelle des Barocks.</p>
+   <p data-level="4"><b>4 Quartsextakkord in der Kadenz.</b> 6/4 über der 5. Stufe ist eigentlich der Tonika-Akkord über dem Dominantbass. Er löst sich danach in die Dominante auf (6 → 5, 4 → 3), die rechte Hand fällt also schrittweise.</p>
+   <p data-level="5"><b>5 Dominantseptakkord.</b> 7 über der 5. Stufe: vier Töne. Die Septime fällt in die Terz des nächsten Akkords. In Moll steht «7» und «♯» untereinander.</p>
+   <p data-level="6"><b>6 Umkehrungen des Septakkords.</b> 6/5, 4/3, 4/2. Merke: Der obere Ton der Sekunde ist der Grundton. Bach C-Dur-Präludium, Takt 1–8, ist reiner Generalbass mit gebrochenen Akkorden.</p>
+   <p data-level="7"><b>7 Oktavregel.</b> Für jede Tonleiterstufe im Bass gibt es einen typischen Akkord (siehe Tabelle unten). Wer die Oktavregel kann, kann fast jeden unbezifferten Bass begleiten.</p>
+   <p data-level="8"><b>8 Vorhalte.</b> Ein Ton des alten Akkords bleibt liegen und wird dissonant (4 oder 7), dann löst er sich einen Schritt abwärts auf (3 oder 6). Der Bass bleibt dabei liegen.</p>
+   <p data-level="9"><b>9 Satzmodelle.</b> Fertige Bausteine, die in tausenden Stücken vorkommen: Romanesca, Monte, Fonte, Quiescenza, Lamento, Quintfall. Siehe unten.</p>
+   <p data-level="10"><b>10 Zwischendominanten und Neapolitaner.</b> Fremde Kreuze und Bs im Bass oder in den Ziffern zeigen kurze Ausflüge: zur Dominante einer anderen Stufe, zum verminderten Septakkord oder zum Neapolitaner (♭6 über der 4. Stufe in Moll).</p>
+  </div>
+
+  <h2 id="th-oktav">Die Oktavregel</h2>
+  <p class="small">Regola dell'ottava, so wie sie Fenaroli und andere Lehrer in Neapel unterrichtet haben. Stufen im Bass, darunter die Ziffer.</p>
+  <table>
+   <tr><th>Stufe im Bass</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th></tr>
+   <tr><td>Dur aufwärts</td><td>5/3</td><td>6/4/3</td><td>6</td><td>6/5</td><td>5/3</td><td>6</td><td>6/5</td><td>5/3</td></tr>
+   <tr><td>Dur abwärts</td><td>5/3</td><td>6/4/3</td><td>6</td><td>6/4/2</td><td>5/3</td><td>♯6/4/3</td><td>6</td><td>5/3</td></tr>
+   <tr><td>Moll aufwärts</td><td>5/3</td><td>♯6/4/3</td><td>6</td><td>6/5</td><td>♯</td><td>6</td><td>6/5</td><td>5/3</td></tr>
+   <tr><td>Moll abwärts</td><td>5/3</td><td>♯6/4/3</td><td>6</td><td>6/♯4/2</td><td>♯</td><td>♯6/4/3</td><td>6</td><td>5/3</td></tr>
+  </table>
+  <p class="small">Abwärts liest du die Zeile von rechts nach links (8 → 1).</p>
+
+  <h2 id="th-modelle">Satzmodelle</h2>
+  <ul>
+   <li><b>Romanesca:</b> Bass fällt stufenweise, abwechselnd Grundstellung und Sextakkord (Pachelbel-Typ).</li>
+   <li><b>Prinner:</b> Bass 4–3–2–1 (in C: F E D C), oben 6–5–4–3. Die typische galante «Antwort».</li>
+   <li><b>Monte:</b> Sequenz aufwärts: Zwischendominante, Auflösung, eine Stufe höher dasselbe. Geht «bergauf».</li>
+   <li><b>Fonte:</b> Sequenz abwärts: zuerst nach Moll (2. Stufe), dann eine Stufe tiefer nach Dur (1. Stufe).</li>
+   <li><b>Quiescenza:</b> Über liegendem Grundton: 5/3, ♭7, 6/4, 5/3. Typisch für Schlüsse.</li>
+   <li><b>Lamento:</b> Bass fällt chromatisch eine Quarte (D Cis C H B A). Bach, Purcell und viele andere klagen damit.</li>
+   <li><b>Quintfall:</b> Grundtöne fallen jeweils eine Quinte (oder steigen eine Quarte). Händels Passacaglia in g-Moll ist ein Paradebeispiel.</li>
+   <li><b>Folia und Passamezzo:</b> Feste Harmoniefolgen, über die man improvisierte Variationen spielte.</li>
+  </ul>
+
+  <h2 id="th-ueben">So übst du</h2>
+  <ol>
+   <li><b>Greifen:</b> Jeden Takt als Blockakkord. Erst Grundton denken, dann greifen.</li>
+   <li><b>Verbinden:</b> Gleiches Beispiel mit guter Stimmführung, ohne zu springen.</li>
+   <li><b>Lage wechseln:</b> Gleiches Beispiel in Oktav-, Terz- und Quintlage.</li>
+   <li><b>Musizieren:</b> Akkorde brechen, im Rhythmus spielen, die Oberstimme singen.</li>
+   <li><b>Transponieren:</b> Gleiches Modell in einer anderen Tonart. Tippe dazu im Titel auf die Tonart.</li>
+  </ol>
+  <p class="small">Lieber zehn Minuten täglich als eine Stunde pro Woche. Wenn eine Ebene ohne Nachdenken geht, ist die nächste dran.</p>
+ </div>
+</div>
+
 
 <div id="top" class="chrome">
-  <div id="brand">Generalbass · Stufe 2</div>
+  <div id="brand">Generalbass · Stufe 3</div>
   <div class="tools">
-    <button id="midiBtn" title="MIDI-Modus ein/aus (M)"><span class="dot"></span>MIDI</button>
+    <div class="mode" id="modeSeg"><button data-mode="ipad" title="Ohne Keyboard, ab Blatt spielen">iPad</button><button data-mode="midi" id="midiBtn" title="Mit MIDI-Keyboard, Akkorde werden erkannt (M)"><span class="dot"></span>MIDI</button></div>
+    <button id="theoryBtn" title="Erklärung zum Generalbass (E)">Erklärung</button>
     <button id="settingsBtn" title="Einstellungen">Einstellungen</button>
     <button id="fsBtn" title="Vollbild (F)">Vollbild</button>
     <button id="cleanBtn" title="Nur das Beispiel zeigen (H)">Nur Noten</button>
@@ -195,7 +365,7 @@
   <h3>Anzeige</h3>
   <div class="row">Bezifferung <label class="switch"><input type="checkbox" data-opt="figures"><span></span></label></div>
   <div class="row">Lösung (Akkordtöne) <label class="switch"><input type="checkbox" data-opt="solution"><span></span></label></div>
-  <div class="row">Gespielte Töne <label class="switch"><input type="checkbox" data-opt="held"><span></span></label></div>
+  <div class="row midi-only">Gespielte Töne <label class="switch"><input type="checkbox" data-opt="held"><span></span></label></div>
   <div class="row">Titel und Tonart <label class="switch"><input type="checkbox" data-opt="title"><span></span></label></div>
   <div class="row">Dunkel <label class="switch"><input type="checkbox" data-opt="dark"><span></span></label></div>
   <div class="row">Grösse <div class="seg" data-seg="size"><button data-v="s">S</button><button data-v="m">M</button><button data-v="l">L</button></div></div>
@@ -206,13 +376,15 @@
   <div class="row">Transponiert <div class="seg" data-seg="transpose"><button data-v="aus">aus</button><button data-v="einige">einige</button><button data-v="alle">alle</button></div></div>
   <div class="row">Zufällige Reihenfolge <label class="switch"><input type="checkbox" data-opt="shuffle"><span></span></label></div>
   <div class="row">Weiter, wenn fertig <label class="switch"><input type="checkbox" data-opt="autoNext"><span></span></label></div>
+  <div class="midi-only">
   <h3>MIDI</h3>
   <div class="row">Bass in notierter Oktave <label class="switch"><input type="checkbox" data-opt="strictOctave"><span></span></label></div>
   <div class="row">Falsche Akkorde zeigen <label class="switch"><input type="checkbox" data-opt="showWrong"><span></span></label></div>
+  </div>
   <div class="keys">
     <kbd>→</kbd> nächstes Beispiel &nbsp; <kbd>←</kbd> zurück<br><kbd>↑</kbd> <kbd>↓</kbd> Ebene wechseln<br>
     <kbd>Leertaste</kbd> einen Takt weiter &nbsp; <kbd>R</kbd> von vorn<br>
-    <kbd>M</kbd> MIDI &nbsp; <kbd>H</kbd> nur Noten &nbsp; <kbd>F</kbd> Vollbild
+    <kbd>M</kbd> iPad/MIDI &nbsp; <kbd>E</kbd> Erklärung &nbsp; <kbd>H</kbd> nur Noten &nbsp; <kbd>F</kbd> Vollbild
   </div>
 </div>
 
@@ -221,7 +393,7 @@
   <div id="counter"></div>
   <button class="round" id="nextBtn" title="Nächstes Beispiel (→)">›</button>
 </div>
-<div id="status" class="chrome"></div>
+<div id="status" class="chrome midi-only"></div>
 <div id="hint" class="chrome"></div>
 
 <script>
@@ -387,6 +559,18 @@ const EXAMPLES = [
     bass: [["D3"],["C#3","7"],["D3"],["B2"],["G2"],["A2","6/4"],["A2","#"],["D3"]] },
   { level: 10, mode: "dur", sig: 1,
     bass: [["G2"],["B2","6"],["E3"],["C3","6"],["C#3","b7"],["D3","6/4"],["D3","7"],["G2"]] },
+
+  // ---------- Stufe 3: weitere echte Beispiele (hinten angefügt, damit die Nummern gleich bleiben) ----------
+  { level: 3, mode: "moll", sig: -1, src: "La Folia (Arcangelo Corelli, op. 5 Nr. 12), Thema T. 9–16",
+    bass: [["D3"],["A2","#"],["D3"],["C3"],["F2"],["C3"],["A2","#"],["D3"]] },
+  { level: 3, mode: "moll", sig: -2, src: "G. F. Händel, Passacaglia g-Moll HWV 432 (Quintfall)",
+    bass: [["G2"],["C3"],["F2"],["B2"],["E2"],["A2"],["D3","#"],["G2"]] },
+  { level: 9, mode: "moll", sig: 1, src: "Lamento-Bass wie im «Crucifixus» (J. S. Bach, h-Moll-Messe)",
+    bass: [["E3"],["D#3","6"],["D3","6"],["C#3","6"],["C3","6"],["B2","#"],["A#2","7/#"],["B2","#"]] },
+  { level: 9, mode: "moll", sig: -2, src: "Lamento-Ground wie in «Dido's Lament» (Henry Purcell)",
+    bass: [["G2"],["F#2","6"],["F2","6"],["En2","6"],["E2","6"],["D2","4"],["D2","#"],["G2"]] },
+  { level: 9, mode: "dur", sig: 0, src: "Quintfallsequenz durch alle Stufen",
+    bass: [["C3"],["F3"],["B2"],["E3"],["A2"],["D3"],["G2","7"],["C3"]] },
 ];
 EXAMPLES.forEach((e, i) => e.id = i);
 const LEVEL_COUNT = LEVELS.length - 1;
@@ -672,7 +856,7 @@ document.head.appendChild(ccStyle);
 /* ---------------------- Ablauf ---------------------- */
 const DEFAULTS = {
   figures: true, solution: false, held: true, title: true, dark: false,
-  size: "m", level: "2", maxAcc: 3, transpose: "einige", shuffle: false, autoNext: true,
+  size: "m", level: "2", key: "alle", maxAcc: 3, transpose: "einige", shuffle: false, autoNext: true,
   midi: false, strictOctave: false, showWrong: true, clean: false
 };
 let opts;
@@ -692,7 +876,15 @@ function pickSome(list, seed, n) {
   for (let i = a.length - 1; i > 0; i--) { h = (h * 9301 + 49297) % 233280; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
   return a.slice(0, n);
 }
+function keyPool(level, key) {
+  const [sigTxt, mode] = key.split(":");
+  const sig = +sigTxt;
+  return EXAMPLES.filter(e => (level === "0" || String(e.level) === level) && e.mode === mode)
+    .map(e => e.sig === sig ? e : transpose(e, sig))
+    .sort((a, b) => level === "0" ? a.level - b.level : 0);
+}
 function poolFor(level) {
+  if (opts.key && opts.key !== "alle") return keyPool(level, opts.key);
   const originals = EXAMPLES.filter(e => (level === "0" || String(e.level) === level) && Math.abs(e.sig) <= opts.maxAcc);
   const out = originals.slice();
   if (opts.transpose !== "aus") {
@@ -719,6 +911,7 @@ function sameEx(a, b) { return a && b && a.id === b.id && a.sig === b.sig; }
 function buildOrder(keepCurrent) {
   const cur = order[pos];
   order = poolFor(opts.level);
+  if (!order.length && opts.key !== "alle") { opts.key = "alle"; save(); order = poolFor(opts.level); }
   if (!order.length) { opts.maxAcc = 7; order = poolFor(opts.level); }
   if (opts.shuffle) {
     for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
@@ -732,8 +925,14 @@ function load(animate) {
     piece = prepare(order[pos]);
     cursor = 0;
     done = new Array(8).fill(false);
-    const parts = [`<b>${piece.keyName}</b>`, piece.name || LEVELS[piece.level], `Ebene ${piece.level}`];
-    document.getElementById("title").innerHTML = parts.join(" &nbsp;·&nbsp; ");
+    const t = document.getElementById("title");
+    t.innerHTML = `<button class="tp" data-menu="key"><b></b></button><span class="sep">·</span>` +
+      `<button class="tp" data-menu="level"></button><span class="sep">·</span><button class="tp" data-menu="level"></button>`;
+    const tb = t.querySelectorAll(".tp");
+    tb[0].firstChild.textContent = piece.keyName;
+    tb[1].textContent = piece.name || LEVELS[piece.level];
+    tb[2].textContent = `Ebene ${piece.level}`;
+    tb.forEach(b => b.onclick = e => { e.stopPropagation(); openMenu(b, b.dataset.menu); });
     let src = piece.src || "";
     if (src && piece.transposed) src += ", transponiert";
     document.getElementById("src").textContent = src;
@@ -881,11 +1080,81 @@ function applyOpts() {
   document.getElementById("levelLabel").textContent = opts.level === "0" ? "alle" : opts.level;
   document.getElementById("levelName").textContent = opts.level === "0" ? "Alle Ebenen der Reihe nach" : LEVELS[+opts.level];
   document.getElementById("maxAccLabel").textContent = opts.maxAcc;
+  document.body.classList.toggle("ipad", !opts.midi);
+  document.querySelectorAll("#modeSeg button").forEach(b => b.classList.toggle("active", (b.dataset.mode === "midi") === opts.midi));
   const btn = document.getElementById("midiBtn");
   btn.classList.toggle("on", opts.midi);
   if (!opts.midi) { btn.classList.remove("connected", "problem"); setStatus(""); }
   document.getElementById("hint").textContent = opts.midi ? "Akkord greifen, dann geht es weiter" : (matchMedia("(pointer: coarse)").matches ? "Tippen auf die Noten: einen Takt weiter" : "Leertaste oder Klick auf die Noten: einen Takt weiter");
   showHeld();
+}
+function setMode(midi) {
+  if (opts.midi === midi) return;
+  toggleMidi();
+}
+function closeMenu() {
+  document.getElementById("menu").classList.remove("open");
+  document.querySelectorAll("#title .tp.open").forEach(b => b.classList.remove("open"));
+}
+function openMenu(anchor, kind) {
+  const m = document.getElementById("menu");
+  if (anchor.classList.contains("open")) { closeMenu(); return; }
+  closeMenu();
+  document.getElementById("panel").classList.remove("open");
+  m.innerHTML = "";
+  const add = (parent, label, sub, active, disabled, pick) => {
+    const b = document.createElement("button");
+    b.textContent = label;
+    if (sub) { const s2 = document.createElement("small"); s2.textContent = sub; b.appendChild(s2); }
+    if (active) b.classList.add("active");
+    b.disabled = !!disabled;
+    b.onclick = e => { e.stopPropagation(); closeMenu(); pick(); };
+    parent.appendChild(b);
+  };
+  const head = text => { const h = document.createElement("div"); h.className = "mh"; h.textContent = text; m.appendChild(h); };
+  if (kind === "level") {
+    head("Ebene wählen");
+    add(m, "Alle Ebenen", "der Reihe nach", opts.level === "0", false, () => { opts.level = "0"; save(); applyOpts(); buildOrder(false); load(true); });
+    for (let l = 1; l <= LEVEL_COUNT; l++) {
+      add(m, `${l}  ${LEVELS[l]}`, "", opts.level === String(l), false, () => { opts.level = String(l); save(); applyOpts(); buildOrder(false); load(true); });
+    }
+  } else {
+    head("Tonart wählen");
+    add(m, "Alle Tonarten", "gemischt", opts.key === "alle", false, () => { opts.key = "alle"; save(); buildOrder(false); load(true); });
+    const cols = document.createElement("div"); cols.className = "cols"; m.appendChild(cols);
+    const dur = document.createElement("div"), moll = document.createElement("div");
+    cols.appendChild(dur); cols.appendChild(moll);
+    const has = mode => EXAMPLES.some(e => (opts.level === "0" || String(e.level) === opts.level) && e.mode === mode);
+    const sigs = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7].filter(s => Math.abs(s) <= opts.maxAcc);
+    for (const [col, mode] of [[dur, "dur"], [moll, "moll"]]) {
+      for (const sg of sigs) {
+        const key = sg + ":" + mode;
+        const acc = sg === 0 ? "" : Math.abs(sg) + (sg > 0 ? "♯" : "♭");
+        add(col, keyName(sg, mode), acc, opts.key === key, !has(mode), () => { opts.key = key; save(); buildOrder(false); load(true); });
+      }
+    }
+    const note = document.createElement("div"); note.className = "mh";
+    note.textContent = "Mehr Vorzeichen: Einstellungen › Vorzeichen bis";
+    note.style.textTransform = "none"; note.style.letterSpacing = "0";
+    m.appendChild(note);
+  }
+  anchor.classList.add("open");
+  m.classList.add("open");
+  const r = anchor.getBoundingClientRect();
+  const w = m.offsetWidth;
+  m.style.left = Math.max(12, Math.min(window.innerWidth - w - 12, r.left + r.width / 2 - w / 2)) + "px";
+  m.style.top = (r.bottom + 8) + "px";
+  m.style.maxHeight = (window.innerHeight - r.bottom - 24) + "px";
+}
+function openTheory() {
+  const th = document.getElementById("theory");
+  th.classList.add("open"); th.setAttribute("aria-hidden", "false");
+  th.querySelectorAll(".levels p").forEach(p => p.classList.toggle("here", piece && p.dataset.level === String(piece.level)));
+  th.scrollTop = 0;
+}
+function closeTheory() {
+  const th = document.getElementById("theory");
+  th.classList.remove("open"); th.setAttribute("aria-hidden", "true");
 }
 function toggleMidi() {
   opts.midi = !opts.midi; save(); applyOpts();
@@ -898,7 +1167,15 @@ function toggleClean() {
   document.getElementById("panel").classList.remove("open");
 }
 
-document.getElementById("midiBtn").onclick = toggleMidi;
+document.querySelectorAll("#modeSeg button").forEach(b => b.onclick = e => { e.stopPropagation(); setMode(b.dataset.mode === "midi"); });
+document.getElementById("theoryBtn").onclick = e => { e.stopPropagation(); openTheory(); };
+document.getElementById("thClose").onclick = closeTheory;
+document.getElementById("theory").addEventListener("click", e => {
+  e.stopPropagation();
+  const a = e.target.closest(".th-nav a");
+  if (a) { e.preventDefault(); const t = document.querySelector(a.getAttribute("href")); if (t) t.scrollIntoView({ behavior: "smooth" }); }
+});
+document.addEventListener("click", closeMenu);
 document.getElementById("cleanBtn").onclick = toggleClean;
 function toggleFullscreen() {
   const d = document, r = d.documentElement;
@@ -913,7 +1190,7 @@ function toggleFullscreen() {
   } catch (e) { setStatus("Vollbild ist hier nicht möglich."); }
 }
 document.getElementById("fsBtn").onclick = toggleFullscreen;
-if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) document.getElementById("fsBtn").style.display = "none";
+if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled) || navigator.standalone || matchMedia("(display-mode: standalone)").matches) document.getElementById("fsBtn").style.display = "none";
 let resizeTimer = null;
 window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (piece) render(); }, 150); });
 document.getElementById("nextBtn").onclick = next;
@@ -945,6 +1222,9 @@ document.getElementById("stage").addEventListener("click", e => { if (opts.clean
 
 document.addEventListener("keydown", e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (document.getElementById("theory").classList.contains("open")) { if (e.key === "Escape" || e.key.toLowerCase() === "e") closeTheory(); return; }
+  if (e.key === "Escape") closeMenu();
+  if (e.key.toLowerCase() === "e") { openTheory(); return; }
   const k = e.key.toLowerCase();
   if (e.key === "ArrowRight") next();
   else if (e.key === "ArrowLeft") prev();
