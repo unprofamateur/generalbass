@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<title>Generalbass</title>
+<meta name="claude:search" content="Übungs-App für Generalbass: eine Zeile im Bassschlüssel mit acht Takten und Bezifferung, die man am Klavier aussetzt. Zehn Ebenen von Grundstellung bis Neapolitaner, mit Beispielen von Bach, Pachelbel und Corelli sowie Satzmodellen und Oktavregel. Ruhiges, schlichtes Notenbild auf Papierton, mit MIDI-Modus für Chrome.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Generalbass">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f5f1e8">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --paper: #f5f1e8;
+    --ink: #2b2722;
+    --soft: #8a8174;
+    --faint: #d9d2c4;
+    --band: rgba(176, 141, 87, 0.13);
+    --done: #4f7a5a;
+    --wrong: #b5543c;
+    --panel: #fbf8f2;
+    --shadow: 0 10px 40px rgba(60, 45, 20, 0.12);
+  }
+  body.dark {
+    --paper: #1c1b19;
+    --ink: #e9e3d6;
+    --soft: #8f877a;
+    --faint: #3a3732;
+    --band: rgba(214, 176, 110, 0.12);
+    --done: #8fc19b;
+    --wrong: #e08a72;
+    --panel: #26241f;
+    --shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: Aptos, -apple-system, "Helvetica Neue", sans-serif;
+    overflow: hidden;
+    transition: background .4s, color .4s;
+    user-select: none;
+  }
+
+  /* Die Bühne: feste Grösse, immer genau in der Mitte */
+  #stage {
+    position: fixed; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #piece {
+    display: flex; flex-direction: column; align-items: center;
+    transition: opacity .45s ease, transform .45s ease;
+  }
+  #piece.fade { opacity: 0; transform: translateY(6px); }
+  #title {
+    font-size: 15px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--soft); margin-bottom: 26px; height: 18px;
+  }
+  #title b { color: var(--ink); font-weight: 600; letter-spacing: .06em; }
+  #score { display: block; overflow: visible; }
+  #held {
+    margin-top: 18px; height: 22px; font-size: 16px; color: var(--soft);
+    letter-spacing: .04em;
+  }
+  #praise {
+    position: absolute; left: 0; right: 0; text-align: center;
+    font-size: 18px; letter-spacing: .1em; color: var(--done);
+    opacity: 0; transition: opacity .5s; pointer-events: none;
+  }
+  #praise.show { opacity: 1; }
+
+  /* Bedienleisten am Rand */
+  .chrome { transition: opacity .35s; }
+  body.clean .chrome { opacity: 0; pointer-events: none; }
+  body.clean .chrome.peek { opacity: 0; }
+  #top {
+    position: fixed; top: 22px; left: 28px; right: 28px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  #brand { font-size: 14px; letter-spacing: .18em; text-transform: uppercase; color: var(--soft); }
+  .tools { display: flex; gap: 10px; align-items: center; }
+  button {
+    font: inherit; color: var(--ink); background: transparent;
+    border: 1px solid var(--faint); border-radius: 999px;
+    padding: 7px 15px; font-size: 14px; cursor: pointer;
+    transition: background .2s, border-color .2s, color .2s;
+  }
+  button:hover { border-color: var(--soft); }
+  #midiBtn .dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--faint); margin-right: 8px; vertical-align: 1px;
+    transition: background .3s;
+  }
+  #midiBtn.on { border-color: var(--soft); }
+  #midiBtn.on .dot { background: var(--soft); }
+  #midiBtn.on.connected .dot { background: var(--done); }
+  #midiBtn.on.problem .dot { background: var(--wrong); }
+
+  #bottom {
+    position: fixed; bottom: 26px; left: 0; right: 0;
+    display: flex; justify-content: center; align-items: center; gap: 18px;
+  }
+  #counter { font-size: 14px; color: var(--soft); min-width: 120px; text-align: center; letter-spacing: .05em; }
+  .round { width: 40px; height: 40px; padding: 0; font-size: 18px; line-height: 1; }
+  #status {
+    position: fixed; bottom: 30px; left: 28px; font-size: 13px; color: var(--soft);
+    max-width: 30vw;
+  }
+  #hint { position: fixed; bottom: 30px; right: 28px; font-size: 13px; color: var(--soft); }
+
+  @media (max-width: 900px) { #hint { display: none; } }
+  /* Einstellungen */
+  #panel {
+    position: fixed; top: 70px; right: 28px; width: 320px; max-height: calc(100vh - 100px); overflow: auto;
+    background: var(--panel); border-radius: 16px; box-shadow: var(--shadow);
+    padding: 18px 20px 14px; font-size: 14px;
+    opacity: 0; transform: translateY(-6px); pointer-events: none;
+    transition: opacity .25s, transform .25s;
+  }
+  #panel.open { opacity: 1; transform: none; pointer-events: auto; }
+  #panel h3 { margin: 4px 0 10px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--soft); font-weight: 600; }
+  #panel h3:not(:first-child) { margin-top: 16px; }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; }
+  .switch { position: relative; width: 36px; height: 20px; flex: none; }
+  .switch input { display: none; }
+  .switch span {
+    position: absolute; inset: 0; border-radius: 999px; background: var(--faint); cursor: pointer; transition: background .2s;
+  }
+  .switch span::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--panel); transition: transform .2s;
+  }
+  .switch input:checked + span { background: var(--soft); }
+  .switch input:checked + span::after { transform: translateX(16px); }
+  .seg { display: flex; gap: 4px; }
+  .seg button { padding: 4px 10px; font-size: 13px; }
+  .seg button.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .step { display: flex; align-items: center; gap: 6px; }
+  .step button { width: 26px; height: 26px; padding: 0; font-size: 14px; line-height: 1; }
+  .step span { min-width: 34px; text-align: center; }
+  .levelname { color: var(--soft); font-size: 12.5px; margin: -2px 0 4px; min-height: 16px; }
+  #src { font-size: 13px; color: var(--soft); margin-top: -18px; margin-bottom: 22px; height: 16px; letter-spacing: .02em; font-style: italic; }
+  body.notitle #src { visibility: hidden; }
+  .keys { color: var(--soft); font-size: 12.5px; line-height: 1.7; margin-top: 6px; }
+  .keys kbd {
+    font-family: inherit; border: 1px solid var(--faint); border-radius: 5px; padding: 0 5px; color: var(--ink);
+  }
+
+  /* Notenbild */
+  .staffline { stroke: var(--ink); stroke-width: 1.1; opacity: .75; }
+  .bar { stroke: var(--ink); stroke-width: 1.3; opacity: .75; }
+  .glyph { fill: var(--ink); }
+  .fig { fill: var(--ink); font-family: "Iowan Old Style", "Palatino", "Georgia", serif; font-weight: 600; }
+  .sol { fill: var(--soft); font-size: 13px; font-family: Aptos, -apple-system, sans-serif; letter-spacing: .03em; }
+  .m .band { fill: var(--band); opacity: 0; transition: opacity .3s; }
+  .m.current .band { opacity: 1; }
+  .m.wrong .band { fill: var(--wrong); opacity: .14; }
+  .m .note, .m .fig { transition: fill .35s; }
+  .m.done .note, .m.done .fig, .m.done .acc { fill: var(--done); }
+  .m.done .ledger { stroke: var(--done); }
+  .ledger { stroke: var(--ink); stroke-width: 1.3; }
+  .m.pop .note { animation: pop .45s ease; transform-box: fill-box; transform-origin: center; }
+  @keyframes pop { 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
+  body.nofig .figs { display: none; }
+  body.nosol .sols { display: none; }
+  body.notitle #title { visibility: hidden; }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <div id="piece">
+    <div id="title"></div>
+    <div id="src"></div>
+    <svg id="score"></svg>
+    <div id="held"></div>
+  </div>
+</div>
+<div id="praise">schön</div>
+
+<div id="top" class="chrome">
+  <div id="brand">Generalbass · Stufe 2</div>
+  <div class="tools">
+    <button id="midiBtn" title="MIDI-Modus ein/aus (M)"><span class="dot"></span>MIDI</button>
+    <button id="settingsBtn" title="Einstellungen">Einstellungen</button>
+    <button id="fsBtn" title="Vollbild (F)">Vollbild</button>
+    <button id="cleanBtn" title="Nur das Beispiel zeigen (H)">Nur Noten</button>
+  </div>
+</div>
+
+<div id="panel">
+  <h3>Anzeige</h3>
+  <div class="row">Bezifferung <label class="switch"><input type="checkbox" data-opt="figures"><span></span></label></div>
+  <div class="row">Lösung (Akkordtöne) <label class="switch"><input type="checkbox" data-opt="solution"><span></span></label></div>
+  <div class="row">Gespielte Töne <label class="switch"><input type="checkbox" data-opt="held"><span></span></label></div>
+  <div class="row">Titel und Tonart <label class="switch"><input type="checkbox" data-opt="title"><span></span></label></div>
+  <div class="row">Dunkel <label class="switch"><input type="checkbox" data-opt="dark"><span></span></label></div>
+  <div class="row">Grösse <div class="seg" data-seg="size"><button data-v="s">S</button><button data-v="m">M</button><button data-v="l">L</button></div></div>
+  <h3>Beispiele</h3>
+  <div class="row">Ebene <div class="step"><button data-step="level" data-d="-1">‹</button><span id="levelLabel"></span><button data-step="level" data-d="1">›</button></div></div>
+  <div class="levelname" id="levelName"></div>
+  <div class="row">Vorzeichen bis <div class="step"><button data-step="maxAcc" data-d="-1">‹</button><span id="maxAccLabel"></span><button data-step="maxAcc" data-d="1">›</button></div></div>
+  <div class="row">Transponiert <div class="seg" data-seg="transpose"><button data-v="aus">aus</button><button data-v="einige">einige</button><button data-v="alle">alle</button></div></div>
+  <div class="row">Zufällige Reihenfolge <label class="switch"><input type="checkbox" data-opt="shuffle"><span></span></label></div>
+  <div class="row">Weiter, wenn fertig <label class="switch"><input type="checkbox" data-opt="autoNext"><span></span></label></div>
+  <h3>MIDI</h3>
+  <div class="row">Bass in notierter Oktave <label class="switch"><input type="checkbox" data-opt="strictOctave"><span></span></label></div>
+  <div class="row">Falsche Akkorde zeigen <label class="switch"><input type="checkbox" data-opt="showWrong"><span></span></label></div>
+  <div class="keys">
+    <kbd>→</kbd> nächstes Beispiel &nbsp; <kbd>←</kbd> zurück<br><kbd>↑</kbd> <kbd>↓</kbd> Ebene wechseln<br>
+    <kbd>Leertaste</kbd> einen Takt weiter &nbsp; <kbd>R</kbd> von vorn<br>
+    <kbd>M</kbd> MIDI &nbsp; <kbd>H</kbd> nur Noten &nbsp; <kbd>F</kbd> Vollbild
+  </div>
+</div>
+
+<div id="bottom" class="chrome">
+  <button class="round" id="prevBtn" title="Vorheriges Beispiel (←)">‹</button>
+  <div id="counter"></div>
+  <button class="round" id="nextBtn" title="Nächstes Beispiel (→)">›</button>
+</div>
+<div id="status" class="chrome"></div>
+<div id="hint" class="chrome"></div>
+
+<script>
+"use strict";
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+/* ==================================================================
+   BEISPIELE
+   Pro Takt: [Note, Bezifferung]. Note = Buchstabe + Oktave ("C3");
+   die Vorzeichen der Tonart gelten automatisch. Ausdrücklich:
+   "G#2" Kreuz, "Bb2" b, "Bn2" Auflösungszeichen.
+   Bezifferung (Zeilen von oben nach unten mit "/"):
+     ""      Grundstellung (5/3)        "6"     Sextakkord
+     "6/4"   Quartsextakkord            "7"     Septakkord
+     "6/5" "4/3" "4/2"  Septakkord-Umkehrungen
+     "4"     Quartvorhalt (5/4)         "#" "b" "n" allein = Terz verändert
+     "#6" "b5" usw.: Vorzeichen gilt für diese Zahl
+   mode: "dur"/"moll", sig: Vorzeichen (+ Kreuze, − Be)
+   ================================================================== */
+const LEVELS = [
+  null,
+  "Grundstellung",
+  "Sextakkorde",
+  "Moll und Leitton",
+  "Quartsextakkord in der Kadenz",
+  "Dominantseptakkord",
+  "Umkehrungen des Septakkords",
+  "Oktavregel",
+  "Vorhalte 4–3 und 7–6",
+  "Satzmodelle",
+  "Zwischendominanten und Neapolitaner",
+];
+
+const EXAMPLES = [
+  // ---------- Ebene 1: Grundstellung ----------
+  { level: 1, mode: "dur", sig: 0,
+    bass: [["C3"],["F3"],["G3"],["C3"],["A2"],["D3"],["G2"],["C3"]] },
+  { level: 1, mode: "dur", sig: 1,
+    bass: [["G2"],["C3"],["D3"],["G2"],["E3"],["C3"],["D3"],["G2"]] },
+  { level: 1, mode: "dur", sig: -1,
+    bass: [["F2"],["B2"],["C3"],["D3"],["B2"],["G2"],["C3"],["F2"]] },
+  { level: 1, mode: "dur", sig: 2,
+    bass: [["D3"],["G2"],["A2"],["B2"],["G2"],["E2"],["A2"],["D3"]] },
+  { level: 1, mode: "dur", sig: 2, src: "Johann Pachelbel, Kanon D-Dur (Ostinato-Bass)",
+    bass: [["D3"],["A2"],["B2"],["F2"],["G2"],["D2"],["G2"],["A2"]] },
+  { level: 1, mode: "dur", sig: 1, src: "Passamezzo moderno (16. Jahrhundert)",
+    bass: [["G2"],["C3"],["G2"],["D3"],["G2"],["C3"],["D3"],["G2"]] },
+
+  // ---------- Ebene 2: Sextakkorde ----------
+  { level: 2, mode: "dur", sig: 0,
+    bass: [["C3"],["B2","6"],["C3"],["F3"],["E3","6"],["F3"],["G3"],["C3"]] },
+  { level: 2, mode: "dur", sig: 1,
+    bass: [["G3"],["F3","6"],["G3"],["C3"],["B2","6"],["C3"],["D3"],["G2"]] },
+  { level: 2, mode: "dur", sig: 2,
+    bass: [["D3"],["C3","6"],["D3"],["G2"],["F3","6"],["G3"],["A3"],["D3"]] },
+  { level: 2, mode: "dur", sig: -1,
+    bass: [["F2"],["E2","6"],["F2"],["B2"],["A2","6"],["B2"],["C3"],["F2"]] },
+  { level: 2, mode: "dur", sig: -2,
+    bass: [["B2"],["A2","6"],["B2"],["E3"],["D3","6"],["E3"],["F3"],["B2"]] },
+  { level: 2, mode: "dur", sig: 0, name: "Stufengang",
+    bass: [["C3"],["D3","6"],["E3","6"],["F3"],["G3"],["A3"],["G3"],["C3"]] },
+  { level: 2, mode: "dur", sig: 0, src: "Galante Satzmodelle: Do-Re-Mi und Prinner",
+    bass: [["C3"],["B2","6"],["C3"],["G3"],["F3"],["E3","6"],["D3","6"],["C3"]] },
+
+  // ---------- Ebene 3: Moll und Leitton ----------
+  { level: 3, mode: "moll", sig: 0,
+    bass: [["A2"],["D3"],["E3","#"],["A2"],["F2"],["D3"],["E3","#"],["A2"]] },
+  { level: 3, mode: "moll", sig: -1,
+    bass: [["D3"],["G2"],["A2","#"],["D3"],["B2"],["G2"],["A2","#"],["D3"]] },
+  { level: 3, mode: "moll", sig: 0,
+    bass: [["A2"],["G#2","6"],["A2"],["D3"],["C3","6"],["D3"],["E3","#"],["A2"]] },
+  { level: 3, mode: "moll", sig: 1,
+    bass: [["E3"],["D#3","6"],["E3"],["A2"],["G2","6"],["A2"],["B2","#"],["E3"]] },
+  { level: 3, mode: "moll", sig: -2,
+    bass: [["G2"],["F#2","6"],["G2"],["C3"],["B2","6"],["C3"],["D3","#"],["G2"]] },
+  { level: 3, mode: "moll", sig: -1, src: "La Folia (Arcangelo Corelli, op. 5 Nr. 12), Thema T. 1–8",
+    bass: [["D3"],["A2","#"],["D3"],["C3"],["F2"],["C3"],["D3"],["A2","#"]] },
+  { level: 3, mode: "moll", sig: 0, src: "Passamezzo antico (Greensleeves-Harmonik)",
+    bass: [["A2"],["G2"],["A2"],["E2","#"],["C3"],["G2"],["E2","#"],["A2"]] },
+
+  // ---------- Ebene 4: Quartsextakkord in der Kadenz ----------
+  { level: 4, mode: "dur", sig: 0,
+    bass: [["C3"],["E3","6"],["F3"],["A2"],["D3"],["G2","6/4"],["G2"],["C3"]] },
+  { level: 4, mode: "dur", sig: 1,
+    bass: [["G2"],["B2","6"],["E3"],["C3"],["A2"],["D3","6/4"],["D3"],["G2"]] },
+  { level: 4, mode: "dur", sig: -1,
+    bass: [["F2"],["A2","6"],["B2"],["D3"],["G2"],["C3","6/4"],["C3"],["F2"]] },
+  { level: 4, mode: "dur", sig: 2,
+    bass: [["D3"],["F3","6"],["G3"],["E3"],["B2"],["A2","6/4"],["A2"],["D3"]] },
+  { level: 4, mode: "moll", sig: 0,
+    bass: [["A2"],["F2"],["D3"],["C3","6"],["D3"],["E3","6/4"],["E3","#"],["A2"]] },
+  { level: 4, mode: "moll", sig: -1,
+    bass: [["D3"],["F3","6"],["G3"],["B2"],["G2"],["A2","6/4"],["A2","#"],["D3"]] },
+
+  // ---------- Ebene 5: Dominantseptakkord ----------
+  { level: 5, mode: "dur", sig: 0,
+    bass: [["C3"],["F3"],["G3","7"],["C3"],["A2"],["D3"],["G2","7"],["C3"]] },
+  { level: 5, mode: "dur", sig: 1,
+    bass: [["G2"],["E3"],["C3"],["D3","7"],["G2"],["C3"],["D3","7"],["G2"]] },
+  { level: 5, mode: "dur", sig: -1,
+    bass: [["F2"],["D3"],["B2"],["C3","7"],["A2"],["B2"],["C3","7"],["F2"]] },
+  { level: 5, mode: "moll", sig: 0,
+    bass: [["A2"],["D3"],["E3","7/#"],["A2"],["F2"],["D3"],["E3","7/#"],["A2"]] },
+  { level: 5, mode: "moll", sig: 1,
+    bass: [["E3"],["A2"],["B2","7/#"],["E3"],["C3"],["A2"],["B2","7/#"],["E3"]] },
+  { level: 5, mode: "dur", sig: -2,
+    bass: [["B2"],["D3","6"],["G2"],["E3"],["C3"],["F3","6/4"],["F3","7"],["B2"]] },
+
+  // ---------- Ebene 6: Umkehrungen des Septakkords ----------
+  { level: 6, mode: "dur", sig: 0, src: "J. S. Bach, Präludium C-Dur BWV 846, T. 1–8",
+    bass: [["C3"],["C3","4/2"],["B2","6/5"],["C3"],["C3","6"],["C3","#4/2"],["B2","6"],["B2","4/2"]] },
+  { level: 6, mode: "dur", sig: 0, src: "Galantes Satzmodell «Fenaroli» (Bass 7–1–2–3)",
+    bass: [["C3"],["B2","6/5"],["C3"],["D3","4/3"],["E3","6"],["F3"],["G3","7"],["C3"]] },
+  { level: 6, mode: "dur", sig: 1,
+    bass: [["G2"],["C3","4/2"],["B2","6"],["E3"],["C3","6/5"],["D3","6/4"],["D3","7"],["G2"]] },
+  { level: 6, mode: "moll", sig: 0,
+    bass: [["A2"],["G#2","6/5"],["A2"],["B2","#6/4/3"],["C3","6"],["D3"],["E3","7/#"],["A2"]] },
+  { level: 6, mode: "dur", sig: -1,
+    bass: [["F3"],["E3","6/5"],["F3"],["D3"],["B2","6/5"],["C3","6/4"],["C3","7"],["F2"]] },
+  { level: 6, mode: "dur", sig: 2,
+    bass: [["D3"],["E3","4/3"],["F3","6"],["G3"],["C3","6/5"],["D3"],["A2","7"],["D3"]] },
+
+  // ---------- Ebene 7: Oktavregel ----------
+  { level: 7, mode: "dur", sig: 0, src: "Oktavregel (Regola dell'ottava), aufwärts",
+    bass: [["C3"],["D3","6/4/3"],["E3","6"],["F3","6/5"],["G3"],["A3","6"],["B3","6/5"],["C4"]] },
+  { level: 7, mode: "dur", sig: 0, src: "Oktavregel (Regola dell'ottava), abwärts",
+    bass: [["C4"],["B3","6"],["A3","#6/4/3"],["G3"],["F3","6/4/2"],["E3","6"],["D3","6/4/3"],["C3"]] },
+  { level: 7, mode: "moll", sig: 0, src: "Oktavregel in Moll, aufwärts",
+    bass: [["A2"],["B2","#6/4/3"],["C3","6"],["D3","6/5"],["E3","#"],["F3","6"],["G#3","6/5"],["A3"]] },
+  { level: 7, mode: "moll", sig: 0, src: "Oktavregel in Moll, abwärts",
+    bass: [["A3"],["G3","6"],["F3","#6/4/3"],["E3","#"],["D3","6/#4/2"],["C3","6"],["B2","#6/4/3"],["A2"]] },
+
+  // ---------- Ebene 8: Vorhalte ----------
+  { level: 8, mode: "dur", sig: 0,
+    bass: [["C3"],["A2"],["F2"],["D3"],["G2","6/4"],["G2","4"],["G2"],["C3"]] },
+  { level: 8, mode: "moll", sig: 0,
+    bass: [["A2"],["C3","6"],["D3"],["F3"],["D3","6"],["E3","4"],["E3","#"],["A2"]] },
+  { level: 8, mode: "dur", sig: 1,
+    bass: [["G2"],["D3"],["E3","7"],["E3","6"],["C3"],["D3","4"],["D3"],["G2"]] },
+  { level: 8, mode: "dur", sig: -1,
+    bass: [["F2"],["B2","6"],["C3"],["D3","7"],["D3","6"],["C3","4"],["C3"],["F2"]] },
+  { level: 8, mode: "moll", sig: -1,
+    bass: [["D3"],["C#3","6"],["D3"],["B2"],["G2"],["A2","4"],["A2","#"],["D3"]] },
+
+  // ---------- Ebene 9: Satzmodelle ----------
+  { level: 9, mode: "dur", sig: 2, src: "Romanesca mit Sexten (Pachelbel-Typ)",
+    bass: [["D3"],["C3","6"],["B2"],["A2","6"],["G2"],["F2","6"],["G2"],["A2"]] },
+  { level: 9, mode: "dur", sig: 0, src: "Monte (Sequenz aufwärts, Gjerdingen)",
+    bass: [["C3"],["E3","6/b5"],["F3"],["F#3","6/5"],["G3"],["A3","6"],["G3","7"],["C3"]] },
+  { level: 9, mode: "dur", sig: 0, src: "Fonte (Sequenz abwärts, Gjerdingen)",
+    bass: [["C3"],["C#3","6/5"],["D3"],["B2","6/5"],["C3"],["F2"],["G2","7"],["C3"]] },
+  { level: 9, mode: "dur", sig: 0, src: "Quiescenza (über liegendem Grundton)",
+    bass: [["C3"],["C3","b7"],["C3","6/4"],["C3"],["A2"],["F2","6/5"],["G2","7"],["C3"]] },
+  { level: 9, mode: "moll", sig: -1, src: "Lamento-Bass (chromatischer Quartgang)",
+    bass: [["D3"],["C#3","6"],["C3","#4/2"],["Bn2","6"],["B2"],["G2"],["A2","#"],["D3"]] },
+
+  // ---------- Ebene 10: Zwischendominanten und Neapolitaner ----------
+  { level: 10, mode: "dur", sig: 0,
+    bass: [["C3"],["A2"],["E3","6/b5"],["F3"],["D3","#"],["G2","6/4"],["G2","7"],["C3"]] },
+  { level: 10, mode: "moll", sig: 0, name: "Neapolitaner",
+    bass: [["A2"],["E2","#"],["F2"],["C3"],["D3","b6"],["E3","6/4"],["E3","7/#"],["A2"]] },
+  { level: 10, mode: "moll", sig: -1, name: "Verminderter Septakkord",
+    bass: [["D3"],["C#3","7"],["D3"],["B2"],["G2"],["A2","6/4"],["A2","#"],["D3"]] },
+  { level: 10, mode: "dur", sig: 1,
+    bass: [["G2"],["B2","6"],["E3"],["C3","6"],["C#3","b7"],["D3","6/4"],["D3","7"],["G2"]] },
+];
+EXAMPLES.forEach((e, i) => e.id = i);
+const LEVEL_COUNT = LEVELS.length - 1;
+
+/* ---------------------- Musiktheorie ---------------------- */
+const LETTERS = "CDEFGAB";
+const SEMI = [0, 2, 4, 5, 7, 9, 11];
+const SHARP_ORDER = [3, 0, 4, 1, 5, 2, 6];   // F C G D A E H
+const FLAT_ORDER  = [6, 2, 5, 1, 4, 0, 3];   // B E A D G C F
+const DE_NAMES = ["C", "D", "E", "F", "G", "A", "H"];
+const pc = x => ((x % 12) + 12) % 12;
+const mod7 = x => ((x % 7) + 7) % 7;
+
+function keyAccidentals(sig) {
+  const acc = [0, 0, 0, 0, 0, 0, 0];
+  if (sig > 0) for (let i = 0; i < sig; i++) acc[SHARP_ORDER[i]] = 1;
+  if (sig < 0) for (let i = 0; i < -sig; i++) acc[FLAT_ORDER[i]] = -1;
+  return acc;
+}
+function tonicOf(sig, mode) {
+  const letter = mod7(4 * sig + (mode === "moll" ? 5 : 0));
+  return { letter, acc: keyAccidentals(sig)[letter] };
+}
+const ACC_TXT = { "##": 2, "#": 1, "n": 0, "b": -1, "bb": -2 };
+function parseNote(str, keyAcc) {
+  const m = /^([A-G])(##|#|bb|b|n)?(\d)$/.exec(str);
+  const letter = LETTERS.indexOf(m[1]);
+  const acc = m[2] !== undefined ? ACC_TXT[m[2]] : keyAcc[letter];
+  return { letter, acc, oct: +m[3] };
+}
+const midiOf = n => 12 * (n.oct + 1) + SEMI[n.letter] + n.acc;
+const stepOf = n => n.oct * 7 + n.letter;
+function noteStr(n) {
+  const a = { 2: "##", 1: "#", 0: "n", "-1": "b", "-2": "bb" }[n.acc];
+  return LETTERS[n.letter] + a + n.oct;
+}
+function deName(letter, acc) {
+  const base = DE_NAMES[letter];
+  if (acc === 0) return base;
+  if (acc === 1) return base + "is";
+  if (acc === 2) return base + "isis";
+  if (letter === 6 && acc === -1) return "B";
+  if (letter === 6 && acc === -2) return "Heses";
+  if (acc === -1) return (base === "E" || base === "A") ? base + "s" : base + "es";
+  return (base === "E" || base === "A") ? base + "ses" : base + "eses";
+}
+function keyName(sig, mode) {
+  const t = tonicOf(sig, mode);
+  const n = deName(t.letter, t.acc);
+  return mode === "dur" ? n + "-Dur" : n.toLowerCase() + "-Moll";
+}
+
+/* Bezifferung -> Intervalle über dem Bass */
+function parseRows(fig) {
+  return (fig ? fig.split("/") : []).map(r => {
+    const m = /^([#bn]?)(\d*)([#bn]?)$/.exec(r);
+    return { acc: m[1] || m[3] || "", num: m[2] ? +m[2] : 3, lone: !m[2] };
+  });
+}
+function parseFigure(fig) {
+  const items = parseRows(fig);
+  const nums = items.map(i => i.num);
+  const has = n => nums.includes(n);
+  const set = new Set(nums);
+  if (!items.length || (nums.length === 1 && has(3))) { set.add(3); set.add(5); }
+  if (has(5) && !has(6) && !has(4)) set.add(3);
+  if (has(6) && !has(4) && !has(5)) set.add(3);
+  if (has(7)) { set.add(3); if (!has(6) && !has(4)) set.add(5); }
+  if (has(6) && has(5)) set.add(3);
+  if (has(4) && has(3)) set.add(6);
+  if (has(4) && !has(6) && !has(2) && !has(3)) set.add(5);   // Quartvorhalt 5/4
+  if (has(2)) { set.add(4); set.add(6); }
+  const accs = {};
+  items.forEach(i => { if (i.acc) accs[i.num] = i.acc; });
+  return { intervals: [...set].sort((a, b) => a - b), accs, items };
+}
+function chordOf(bass, fig, keyAcc) {
+  const f = parseFigure(fig);
+  const tones = f.intervals.map(iv => {
+    const letter = (bass.letter + iv - 1) % 7;
+    let acc = keyAcc[letter];
+    const a = f.accs[iv];
+    if (a === "#") acc += 1;
+    if (a === "b") acc -= 1;
+    if (a === "n") acc = 0;
+    return { letter, acc };
+  });
+  const all = [{ letter: bass.letter, acc: bass.acc }, ...tones];
+  return {
+    pcs: new Set(all.map(t => pc(SEMI[t.letter] + t.acc))),
+    names: all.map(t => deName(t.letter, t.acc)),
+    items: f.items,
+  };
+}
+
+/* ---------------------- Transponieren ---------------------- */
+function transpose(ex, sigT) {
+  const srcAcc = keyAccidentals(ex.sig), tgtAcc = keyAccidentals(sigT);
+  const s = tonicOf(ex.sig, ex.mode), t = tonicOf(sigT, ex.mode);
+  const dl = mod7(t.letter - s.letter);
+  let semis = pc((SEMI[t.letter] + t.acc) - (SEMI[s.letter] + s.acc));
+  if (dl === 0 && semis > 6) semis -= 12;
+  const notes = ex.bass.map(([n, fig = ""]) => {
+    const src = parseNote(n, srcAcc);
+    let L = src.letter + dl, oct = src.oct + Math.floor(L / 7);
+    L %= 7;
+    const midi = midiOf(src) + semis;
+    const acc = midi - (12 * (oct + 1) + SEMI[L]);
+    // Bezifferungs-Vorzeichen als Abstand zur Tonart umrechnen
+    const rows = parseRows(fig).map(r => {
+      const numTxt = r.lone ? "" : String(r.num);
+      if (!r.acc) return numTxt;
+      const sl = (src.letter + r.num - 1) % 7, tl = (L + r.num - 1) % 7;
+      const delta = r.acc === "#" ? 1 : r.acc === "b" ? -1 : -srcAcc[sl];
+      const actual = tgtAcc[tl] + delta;
+      const sym = actual === 0 && tgtAcc[tl] !== 0 ? "n" : delta > 0 ? "#" : "b";
+      return sym + numTxt;
+    });
+    return { n: { letter: L, acc, oct }, fig: rows.join("/") };
+  });
+  // Lage: möglichst um D3 herum, nicht unter C2, nicht über E4
+  let best = 0, bestScore = Infinity;
+  for (const k of [-1, 0, 1]) {
+    const m = notes.map(x => midiOf(x.n) + 12 * k);
+    const avg = m.reduce((a, b) => a + b, 0) / m.length;
+    const out = Math.min(...m) < 36 || Math.max(...m) > 64;
+    const score = Math.abs(avg - 50) + (out ? 100 : 0);
+    if (score < bestScore) { bestScore = score; best = k; }
+  }
+  return {
+    ...ex, sig: sigT, transposed: true,
+    bass: notes.map(x => [noteStr({ ...x.n, oct: x.n.oct + best }), x.fig]),
+  };
+}
+
+function prepare(ex) {
+  const keyAcc = keyAccidentals(ex.sig);
+  const measures = ex.bass.map(([n, fig = ""]) => {
+    const note = parseNote(n, keyAcc);
+    const chord = chordOf(note, fig, keyAcc);
+    return { note, fig, chord, midi: midiOf(note), showAcc: note.acc !== keyAcc[note.letter] ? note.acc : null };
+  });
+  return { ...ex, keyAcc, measures, keyName: keyName(ex.sig, ex.mode) };
+}
+
+/* ---------------------- Zeichnen ---------------------- */
+const NS = "http://www.w3.org/2000/svg";
+const SIZES = { s: 14, m: 18, l: 22 };
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const F_CLEF = "M0.05 0.05 C-0.05 -0.75 0.55 -1.2 1.15 -1.2 C1.95 -1.2 2.35 -0.6 2.35 0.15 " +
+  "C2.35 1.35 1.25 2.25 -0.05 2.85 L-0.12 2.68 C0.95 2.05 1.6 1.25 1.6 0.15 " +
+  "C1.6 -0.6 1.3 -1.0 0.9 -1.0 C0.55 -1.0 0.3 -0.8 0.25 -0.5 Z";
+const line = (g, d, w) => el("path", { d, stroke: "currentColor", "stroke-width": w, fill: "none" }, g);
+function drawSharp(g, x, y, u) {
+  line(g, `M${x - 0.22 * u} ${y - 1.25 * u} V${y + 1.35 * u} M${x + 0.22 * u} ${y - 1.35 * u} V${y + 1.25 * u}`, 0.11 * u);
+  for (const dy of [-0.38, 0.42]) line(g, `M${x - 0.5 * u} ${y + (dy + 0.14) * u} L${x + 0.5 * u} ${y + (dy - 0.14) * u}`, 0.26 * u);
+}
+function drawFlat(g, x, y, u) {
+  line(g, `M${x - 0.3 * u} ${y - 1.8 * u} V${y + 0.55 * u}`, 0.12 * u);
+  line(g, `M${x - 0.3 * u} ${y + 0.55 * u} C${x + 0.35 * u} ${y + 0.1 * u} ${x + 0.65 * u} ${y - 0.55 * u} ${x + 0.05 * u} ${y - 0.55 * u} C${x - 0.15 * u} ${y - 0.55 * u} ${x - 0.3 * u} ${y - 0.35 * u} ${x - 0.3 * u} ${y - 0.15 * u}`, 0.2 * u);
+}
+function drawNatural(g, x, y, u) {
+  line(g, `M${x - 0.25 * u} ${y - 1.3 * u} V${y + 0.45 * u} M${x + 0.25 * u} ${y - 0.45 * u} V${y + 1.3 * u}`, 0.12 * u);
+  for (const dy of [-0.3, 0.45]) line(g, `M${x - 0.25 * u} ${y + (dy + 0.1) * u} L${x + 0.25 * u} ${y + (dy - 0.1) * u}`, 0.24 * u);
+}
+function drawDoubleSharp(g, x, y, u) {
+  line(g, `M${x - 0.4 * u} ${y - 0.4 * u} L${x + 0.4 * u} ${y + 0.4 * u} M${x + 0.4 * u} ${y - 0.4 * u} L${x - 0.4 * u} ${y + 0.4 * u}`, 0.16 * u);
+}
+function drawAcc(g, kind, x, y, u) {
+  if (kind === 1 || kind === "#") drawSharp(g, x, y, u);
+  else if (kind === -1 || kind === "b") drawFlat(g, x, y, u);
+  else if (kind === 2) drawDoubleSharp(g, x, y, u);
+  else if (kind === -2) { drawFlat(g, x - 0.35 * u, y, u); drawFlat(g, x + 0.35 * u, y, u); }
+  else drawNatural(g, x, y, u);
+}
+function wholeNote(g, x, y, u) {
+  const rx = 0.78 * u, ry = 0.5 * u;
+  const a = -0.6, irx = 0.38 * u, iry = 0.27 * u;
+  const pts = [];
+  for (let i = 0; i <= 48; i++) {
+    const t = (i / 48) * Math.PI * 2;
+    const ex = irx * Math.cos(t), ey = iry * Math.sin(t);
+    pts.push(`${(x + ex * Math.cos(a) - ey * Math.sin(a)).toFixed(2)} ${(y + ex * Math.sin(a) + ey * Math.cos(a)).toFixed(2)}`);
+  }
+  const d = `M${x - rx} ${y} a${rx} ${ry} 0 1 0 ${2 * rx} 0 a${rx} ${ry} 0 1 0 ${-2 * rx} 0 Z M${pts.join(" L")} Z`;
+  return el("path", { d, "fill-rule": "evenodd", class: "note glyph" }, g);
+}
+
+let piece = null;
+let measureEls = [];
+function render() {
+  const sigN = Math.abs(piece.sig);
+  const units = 0.8 + 3.4 + sigN * 1.05 + (sigN ? 0.6 : 0) + 2.2 + 8 * 6.6 + 0.6;
+  const avail = Math.max(320, window.innerWidth - 48);
+  const u = Math.min(SIZES[opts.size] || 18, avail / units);
+  const svg = document.getElementById("score");
+  svg.innerHTML = "";
+  const top = 3.2 * u;
+  const bottomLine = top + 4 * u;
+  const yOf = step => bottomLine - (step - 18) * u / 2;   // G2 = Schritt 18
+  const sig = piece.sig;
+  const clefW = 3.4 * u;
+  const sigW = Math.abs(sig) * 1.05 * u + (sig ? 0.6 * u : 0);
+  const timeW = 2.2 * u;
+  const head = 0.8 * u + clefW + sigW + timeW;
+  const mW = 6.6 * u;
+  const width = Math.round(head + 8 * mW + 0.6 * u);
+  const maxRows = Math.max(1, ...piece.measures.map(m => m.chord.items.length));
+  const height = Math.round(bottomLine + (4.5 + maxRows * 1.9) * u);
+  svg.setAttribute("width", width);
+  svg.setAttribute("height", height);
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+
+  const bands = el("g", {}, svg);
+  for (let i = 0; i < 5; i++) el("line", { x1: 0, x2: width, y1: top + i * u, y2: top + i * u, class: "staffline" }, svg);
+
+  const clef = el("g", { transform: `translate(${0.75 * u} ${top + u}) scale(${u * 0.9})` }, svg);
+  el("path", { d: F_CLEF, class: "glyph" }, clef);
+  el("circle", { cx: 0.32, cy: -0.02, r: 0.4, class: "glyph" }, clef);
+  el("circle", { cx: 2.75, cy: -0.5, r: 0.17, class: "glyph" }, clef);
+  el("circle", { cx: 2.75, cy: 0.5, r: 0.17, class: "glyph" }, clef);
+
+  const sharpSteps = [24, 21, 25, 22, 19, 23, 20];
+  const flatSteps  = [20, 23, 19, 22, 18, 21, 17];
+  let x = 0.8 * u + clefW;
+  const sigG = el("g", {}, svg);
+  for (let i = 0; i < Math.abs(sig); i++) {
+    drawAcc(sigG, sig > 0 ? 1 : -1, x + 0.5 * u, yOf(sig > 0 ? sharpSteps[i] : flatSteps[i]), u);
+    x += 1.05 * u;
+  }
+  if (sig) x += 0.6 * u;
+  for (const ty of [top + 2 * u, top + 4 * u]) {
+    const tt = el("text", { x: x + 0.9 * u, y: ty - 0.12 * u, "text-anchor": "middle", class: "fig", "font-size": 2.55 * u, "font-weight": 700 }, svg);
+    tt.textContent = "4";
+  }
+
+  const figs = el("g", { class: "figs" }, svg);
+  const sols = el("g", { class: "sols" }, svg);
+  measureEls = [];
+  piece.measures.forEach((m, i) => {
+    const x0 = head + i * mW;
+    const g = el("g", { class: "m" }, svg);
+    const band = el("rect", { x: x0 + 0.25 * u, y: top - 2.6 * u, width: mW - 0.5 * u, height: (7.6 + maxRows * 1.9) * u, rx: 0.9 * u,
+      style: "fill: var(--band); opacity: 0; transition: opacity .3s" }, bands);
+    const cx = x0 + mW / 2 + 0.3 * u;
+    const step = stepOf(m.note);
+    const y = yOf(step);
+    for (let s = 16; s >= step; s -= 2) el("line", { x1: cx - 1.25 * u, x2: cx + 1.25 * u, y1: yOf(s), y2: yOf(s), class: "ledger" }, g);
+    for (let s = 28; s <= step; s += 2) el("line", { x1: cx - 1.25 * u, x2: cx + 1.25 * u, y1: yOf(s), y2: yOf(s), class: "ledger" }, g);
+    if (m.showAcc !== null) drawAcc(el("g", { class: "acc" }, g), m.showAcc, cx - 1.9 * u, y, u);
+    wholeNote(g, cx, y, u);
+    const fy = bottomLine + 3.0 * u;
+    const fg = el("g", { class: "fig-wrap" }, figs);
+    m.chord.items.forEach((it, r) => {
+      const ry = fy + r * 1.9 * u;
+      if (!it.lone) {
+        const t = el("text", { x: cx + (it.acc ? 0.35 * u : 0), y: ry, "text-anchor": "middle", class: "fig", "font-size": 1.6 * u }, fg);
+        t.textContent = String(it.num);
+      }
+      if (it.acc) drawAcc(el("g", {}, fg), it.acc === "n" ? 0 : it.acc, it.lone ? cx : cx - 0.95 * u, ry - 0.55 * u, 0.62 * u);
+    });
+    const st = el("text", { x: cx, y: height - 0.6 * u, "text-anchor": "middle", class: "sol" }, sols);
+    st.textContent = m.chord.names.join(" ");
+    measureEls.push({ g, band, fg });
+    const bx = head + (i + 1) * mW;
+    if (i < 7) el("line", { x1: bx, x2: bx, y1: top, y2: top + 4 * u, class: "bar" }, svg);
+  });
+  const ex = head + 8 * mW;
+  el("line", { x1: ex - 0.45 * u, x2: ex - 0.45 * u, y1: top, y2: top + 4 * u, class: "bar" }, svg);
+  el("rect", { x: ex - 0.2 * u, y: top - 0.5, width: 0.32 * u, height: 4 * u + 1, class: "glyph" }, svg);
+  svg.querySelectorAll(".staffline").forEach(l => l.setAttribute("x2", ex + 0.12 * u));
+  updateMeasureClasses();
+}
+const ccStyle = document.createElement("style");
+ccStyle.textContent = `svg { color: var(--ink); } .m.done .acc { color: var(--done); }`;
+document.head.appendChild(ccStyle);
+
+/* ---------------------- Ablauf ---------------------- */
+const DEFAULTS = {
+  figures: true, solution: false, held: true, title: true, dark: false,
+  size: "m", level: "2", maxAcc: 3, transpose: "einige", shuffle: false, autoNext: true,
+  midi: false, strictOctave: false, showWrong: true, clean: false
+};
+let opts;
+{
+  const v2 = store.get("generalbass.v2.opts");
+  const v1 = JSON.parse(store.get("generalbass.opts") || "{}");
+  opts = v2 ? Object.assign({}, DEFAULTS, JSON.parse(v2))
+            : Object.assign({}, DEFAULTS, v1, { level: "2", maxAcc: 3, transpose: "einige" });
+}
+const save = () => store.set("generalbass.v2.opts", JSON.stringify(opts));
+
+const MAJOR_MINOR_SIGS = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7];
+// feste «zufällige» Auswahl pro Beispiel, damit «einige» stabil bleibt
+function pickSome(list, seed, n) {
+  const a = list.slice();
+  let h = seed * 9301 + 49297;
+  for (let i = a.length - 1; i > 0; i--) { h = (h * 9301 + 49297) % 233280; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a.slice(0, n);
+}
+function poolFor(level) {
+  const originals = EXAMPLES.filter(e => (level === "0" || String(e.level) === level) && Math.abs(e.sig) <= opts.maxAcc);
+  const out = originals.slice();
+  if (opts.transpose !== "aus") {
+    const extra = [];
+    EXAMPLES.filter(e => level === "0" || String(e.level) === level).forEach(e => {
+      let sigs = MAJOR_MINOR_SIGS.filter(s => s !== e.sig && Math.abs(s) <= opts.maxAcc);
+      if (opts.transpose === "einige") sigs = pickSome(sigs, e.id + 1, 2);
+      sigs.forEach(s => extra.push(transpose(e, s)));
+    });
+    // Transpositionen nach Anzahl Vorzeichen ordnen (leichtere zuerst)
+    extra.sort((a, b) => Math.abs(a.sig) - Math.abs(b.sig));
+    out.push(...extra);
+  }
+  if (level === "0") out.sort((a, b) => a.level - b.level || (a.transposed ? 1 : 0) - (b.transposed ? 1 : 0));
+  return out;
+}
+
+let order = [];
+let pos = 0;
+let cursor = 0;
+let done = [];
+
+function sameEx(a, b) { return a && b && a.id === b.id && a.sig === b.sig; }
+function buildOrder(keepCurrent) {
+  const cur = order[pos];
+  order = poolFor(opts.level);
+  if (!order.length) { opts.maxAcc = 7; order = poolFor(opts.level); }
+  if (opts.shuffle) {
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  }
+  const idx = keepCurrent ? order.findIndex(e => sameEx(e, cur)) : -1;
+  pos = idx >= 0 ? idx : 0;
+}
+
+function load(animate) {
+  const go = () => {
+    piece = prepare(order[pos]);
+    cursor = 0;
+    done = new Array(8).fill(false);
+    const parts = [`<b>${piece.keyName}</b>`, piece.name || LEVELS[piece.level], `Ebene ${piece.level}`];
+    document.getElementById("title").innerHTML = parts.join(" &nbsp;·&nbsp; ");
+    let src = piece.src || "";
+    if (src && piece.transposed) src += ", transponiert";
+    document.getElementById("src").textContent = src;
+    document.getElementById("counter").textContent = `Beispiel ${pos + 1} von ${order.length}`;
+    store.set("generalbass.v2.last", JSON.stringify({ id: piece.id, sig: piece.sig }));
+    render();
+    document.getElementById("piece").classList.remove("fade");
+  };
+  if (animate) { document.getElementById("piece").classList.add("fade"); setTimeout(go, 380); }
+  else go();
+}
+function next() {
+  if (pos + 1 >= order.length && opts.level !== "0") {
+    // Ende der Ebene: weiter zur nächsten Ebene
+    opts.level = String(+opts.level % LEVEL_COUNT + 1); save(); applyOpts();
+    buildOrder(false);
+  } else {
+    pos = (pos + 1) % order.length;
+    if (pos === 0 && opts.shuffle) buildOrder(false);
+  }
+  load(true);
+}
+function prev() { pos = (pos - 1 + order.length) % order.length; load(true); }
+
+function updateMeasureClasses() {
+  measureEls.forEach((m, i) => {
+    const cur = (opts.midi || cursor > 0) && i === cursor && !done[i];
+    m.g.classList.toggle("done", done[i]);
+    m.g.classList.toggle("current", cur);
+    m.band.style.opacity = cur ? 1 : 0;
+    m.band.style.fill = "var(--band)"; m.band.style.fillOpacity = "";
+    m.fg.querySelectorAll(".fig, g").forEach(f => { f.style.fill = done[i] ? "var(--done)" : ""; f.style.color = done[i] ? "var(--done)" : ""; });
+  });
+}
+
+let finishing = false;
+function markDone() {
+  if (finishing) return;
+  done[cursor] = true;
+  const g = measureEls[cursor].g;
+  g.classList.add("pop");
+  setTimeout(() => g.classList.remove("pop"), 500);
+  cursor++;
+  updateMeasureClasses();
+  if (cursor >= 8) finish();
+}
+function finish() {
+  finishing = true;
+  const p = document.getElementById("praise");
+  const r = document.getElementById("piece").getBoundingClientRect();
+  p.style.top = (r.bottom + 10) + "px";
+  p.classList.add("show");
+  setTimeout(() => {
+    p.classList.remove("show");
+    finishing = false;
+    if (opts.autoNext) next(); else restart();
+  }, 1500);
+}
+function restart() { cursor = 0; done.fill(false); updateMeasureClasses(); }
+
+/* ---------------------- MIDI ---------------------- */
+const heldNotes = new Set();
+let midiAccess = null;
+let wrongTimer = null;
+function setStatus(text) { document.getElementById("status").textContent = text; }
+
+async function enableMidi() {
+  const btn = document.getElementById("midiBtn");
+  if (!navigator.requestMIDIAccess) {
+    btn.classList.add("problem");
+    setStatus("Dieser Browser kann kein MIDI. Bitte die Datei in Google Chrome öffnen.");
+    return;
+  }
+  try {
+    if (!midiAccess) {
+      midiAccess = await navigator.requestMIDIAccess({ sysex: false });
+      midiAccess.onstatechange = connectInputs;
+    }
+    connectInputs();
+  } catch (e) {
+    btn.classList.add("problem");
+    setStatus("MIDI wurde nicht erlaubt. In Chrome links neben der Adresse «MIDI-Geräte» erlauben.");
+  }
+}
+function connectInputs() {
+  if (!midiAccess) return;
+  const names = [];
+  midiAccess.inputs.forEach(input => { input.onmidimessage = onMidi; names.push(input.name); });
+  const btn = document.getElementById("midiBtn");
+  btn.classList.toggle("connected", names.length > 0);
+  btn.classList.toggle("problem", names.length === 0);
+  if (opts.midi) setStatus(names.length ? "Verbunden: " + names.join(", ") : "Kein MIDI-Gerät gefunden. Keyboard per USB anschliessen.");
+}
+function onMidi(ev) {
+  if (!opts.midi) return;
+  const [st, d1, d2] = ev.data;
+  const type = st & 0xf0;
+  if (type === 0x90 && d2 > 0) { heldNotes.add(d1); evaluate(); }
+  else if (type === 0x80 || (type === 0x90 && d2 === 0)) { heldNotes.delete(d1); clearWrong(); showHeld(); }
+}
+function showHeld() {
+  const h = document.getElementById("held");
+  if (!opts.held || !opts.midi) { h.textContent = ""; return; }
+  const names = ["C", "Cis", "D", "Es", "E", "F", "Fis", "G", "Gis", "A", "B", "H"];
+  h.textContent = [...heldNotes].sort((a, b) => a - b).map(n => names[pc(n)]).join("  ");
+}
+function matches(m) {
+  if (!heldNotes.size) return false;
+  const list = [...heldNotes];
+  const low = Math.min(...list);
+  if (opts.strictOctave ? low !== m.midi : pc(low) !== pc(m.midi)) return false;
+  const held = new Set(list.map(pc));
+  if (held.size !== m.chord.pcs.size) return false;
+  for (const p of held) if (!m.chord.pcs.has(p)) return false;
+  return true;
+}
+function evaluate() {
+  showHeld();
+  if (finishing || cursor >= 8) return;
+  const m = piece.measures[cursor];
+  clearWrong();
+  if (matches(m)) { markDone(); return; }
+  if (opts.showWrong && heldNotes.size >= m.chord.pcs.size) {
+    wrongTimer = setTimeout(() => {
+      const me = measureEls[cursor];
+      if (me) { me.g.classList.add("wrong"); me.band.style.opacity = 1; me.band.style.fill = "var(--wrong)"; me.band.style.fillOpacity = .14; }
+    }, 280);
+  }
+}
+function clearWrong() {
+  clearTimeout(wrongTimer);
+  const me = measureEls[cursor];
+  if (me && me.g.classList.contains("wrong")) { me.g.classList.remove("wrong"); updateMeasureClasses(); }
+}
+
+/* ---------------------- Bedienung ---------------------- */
+function applyOpts() {
+  document.body.classList.toggle("dark", opts.dark);
+  document.body.classList.toggle("nofig", !opts.figures);
+  document.body.classList.toggle("nosol", !opts.solution);
+  document.body.classList.toggle("notitle", !opts.title);
+  document.body.classList.toggle("clean", opts.clean);
+  document.querySelectorAll("[data-opt]").forEach(i => i.checked = !!opts[i.dataset.opt]);
+  document.querySelectorAll("[data-seg]").forEach(s => s.querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.v === String(opts[s.dataset.seg]))));
+  document.getElementById("levelLabel").textContent = opts.level === "0" ? "alle" : opts.level;
+  document.getElementById("levelName").textContent = opts.level === "0" ? "Alle Ebenen der Reihe nach" : LEVELS[+opts.level];
+  document.getElementById("maxAccLabel").textContent = opts.maxAcc;
+  const btn = document.getElementById("midiBtn");
+  btn.classList.toggle("on", opts.midi);
+  if (!opts.midi) { btn.classList.remove("connected", "problem"); setStatus(""); }
+  document.getElementById("hint").textContent = opts.midi ? "Akkord greifen, dann geht es weiter" : (matchMedia("(pointer: coarse)").matches ? "Tippen auf die Noten: einen Takt weiter" : "Leertaste oder Klick auf die Noten: einen Takt weiter");
+  showHeld();
+}
+function toggleMidi() {
+  opts.midi = !opts.midi; save(); applyOpts();
+  heldNotes.clear();
+  if (opts.midi) enableMidi();
+  restart();
+}
+function toggleClean() {
+  opts.clean = !opts.clean; save(); applyOpts();
+  document.getElementById("panel").classList.remove("open");
+}
+
+document.getElementById("midiBtn").onclick = toggleMidi;
+document.getElementById("cleanBtn").onclick = toggleClean;
+function toggleFullscreen() {
+  const d = document, r = d.documentElement;
+  const isFs = d.fullscreenElement || d.webkitFullscreenElement;
+  try {
+    if (isFs) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+    else {
+      const req = r.requestFullscreen || r.webkitRequestFullscreen;
+      const res = req && req.call(r);
+      if (res && res.catch) res.catch(() => setStatus("Vollbild ist hier nicht möglich."));
+    }
+  } catch (e) { setStatus("Vollbild ist hier nicht möglich."); }
+}
+document.getElementById("fsBtn").onclick = toggleFullscreen;
+if (!(document.fullscreenEnabled || document.webkitFullscreenEnabled)) document.getElementById("fsBtn").style.display = "none";
+let resizeTimer = null;
+window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (piece) render(); }, 150); });
+document.getElementById("nextBtn").onclick = next;
+document.getElementById("prevBtn").onclick = prev;
+document.getElementById("settingsBtn").onclick = e => { e.stopPropagation(); document.getElementById("panel").classList.toggle("open"); };
+document.getElementById("panel").onclick = e => e.stopPropagation();
+document.addEventListener("click", () => document.getElementById("panel").classList.remove("open"));
+document.querySelectorAll("[data-opt]").forEach(i => i.onchange = () => {
+  opts[i.dataset.opt] = i.checked; save(); applyOpts();
+  if (i.dataset.opt === "shuffle") { buildOrder(true); load(false); }
+});
+document.querySelectorAll("[data-seg]").forEach(s => s.querySelectorAll("button").forEach(b => b.onclick = () => {
+  opts[s.dataset.seg] = b.dataset.v; save(); applyOpts();
+  if (s.dataset.seg === "transpose") { buildOrder(true); load(false); } else render();
+}));
+document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
+  const d = +b.dataset.d;
+  if (b.dataset.step === "level") {
+    opts.level = String((+opts.level + d + LEVEL_COUNT + 1) % (LEVEL_COUNT + 1));
+    save(); applyOpts(); buildOrder(false); load(true);
+  } else {
+    opts.maxAcc = Math.max(0, Math.min(7, opts.maxAcc + d));
+    save(); applyOpts(); buildOrder(true); load(false);
+  }
+});
+document.addEventListener("dblclick", () => { if (opts.clean) toggleClean(); });
+document.getElementById("score").addEventListener("click", e => { if (!opts.midi && cursor < 8) { e.stopPropagation(); markDone(); } });
+document.getElementById("stage").addEventListener("click", e => { if (opts.clean && e.target.closest("#score") === null) toggleClean(); });
+
+document.addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (e.key === "ArrowRight") next();
+  else if (e.key === "ArrowLeft") prev();
+  else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+    opts.level = String(Math.max(1, Math.min(LEVEL_COUNT, (+opts.level || 1) + (e.key === "ArrowUp" ? 1 : -1))));
+    save(); applyOpts(); buildOrder(false); load(true);
+  }
+  else if (e.key === " ") { e.preventDefault(); if (cursor < 8) markDone(); }
+  else if (k === "r") restart();
+  else if (k === "m") toggleMidi();
+  else if (k === "h" || (e.key === "Escape" && opts.clean)) toggleClean();
+  else if (k === "f") toggleFullscreen();
+});
+
+/* ---------------------- Start ---------------------- */
+buildOrder(false);
+try {
+  const last = JSON.parse(store.get("generalbass.v2.last") || "null");
+  const i = last ? order.findIndex(e => sameEx(e, last)) : -1;
+  if (!opts.shuffle && i >= 0) pos = i;
+} catch (e) {}
+applyOpts();
+load(false);
+if (opts.midi) enableMidi();
+
+// Für Tests ohne Keyboard
+window.generalbass = {
+  press(notes) { notes.forEach(n => onMidi({ data: [0x90, n, 80] })); },
+  release(notes) { (notes || [...heldNotes]).forEach(n => onMidi({ data: [0x80, n, 0] })); },
+  state: () => ({ id: piece.id, sig: piece.sig, level: piece.level, cursor, done: [...done], key: piece.keyName, pos, total: order.length }),
+  chords: () => piece.measures.map(m => ({ bass: m.midi, names: m.chord.names, pcs: [...m.chord.pcs], fig: m.fig })),
+  all: () => ({ EXAMPLES, transpose, prepare, poolFor }),
+};
+</script>
+</body>
+</html>
